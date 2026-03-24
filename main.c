@@ -99,7 +99,10 @@ void draw_tile(Tile t, int tile_width)
  
     DrawRectangle(x, y, tile_width, tile_width, t.color);
 
-    draw_text_center("2", (Vector2) {
+    char text[8];
+    snprintf(text, sizeof(text), "%zu", t.value);
+
+    draw_text_center(text, (Vector2) {
         .x = x + tile_width + (tile_width * t.pos.col),
         .y = y + tile_width + (tile_width * t.pos.row),
     });
@@ -107,6 +110,7 @@ void draw_tile(Tile t, int tile_width)
 
 void draw_tiles(int w, int h)
 {
+    UNUSED(h);
     // TODO: Make the grid perfect square by removing some padding to `w` if needed
     int tile_width = w / GRID_SIZE;
 
@@ -121,11 +125,6 @@ int main(void)
     int h = INITIAL_HEIGHT;
 
     InitWindow(w, h, "2048");
-
-    if (tiles.count >= GRID_SIZE*GRID_SIZE) {
-        // The grid is full!
-    }
-
 
     for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
         // TODO: Tiles can be placed on the same position
