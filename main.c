@@ -11,6 +11,8 @@
 #define INITIAL_TILE_COUNT 2
 
 #define GRID_SIZE 3
+// Total tiles count
+#define TTC GRID_SIZE*GRID_SIZE
 
 typedef struct {
     size_t row;
@@ -43,19 +45,22 @@ Position step_position(Position pos, int n)
 typedef struct {
     size_t id;
     size_t value;
-    Position pos;
     Color color;
 } Tile;
 
-typedef struct {
-    Tile *items;
-    size_t count;
-    size_t capacity;
-} Tiles;
+Tile tiles[TTC] = {0};
 
-Tiles tiles = {0};
+int row_from_index(int index)
+{
+    return (index / GRID_SIZE);
+}
 
-Tile create_tile(Position pos)
+int col_from_index(int index)
+{
+    return (index % GRID_SIZE);
+}
+
+Tile create_tile()
 {
     static size_t id_counter = 0;
 
@@ -64,18 +69,8 @@ Tile create_tile(Position pos)
     t.id = ++id_counter;
     t.value = INITIAL_TILE_VALUE;
     t.color = BLACK;
-    t.pos = pos;
 
     return t;
-}
-
-void log_tile_info()
-{
-    nob_log(INFO, "Tiles info: count=%zu", tiles.count);
-    da_foreach(Tile, t, &tiles) {
-        size_t index = t - tiles.items;
-        nob_log(INFO, "{%zu}: id=%zu, value=%zu, pos.row=%zu, pos.col=%zu", index, t->id, t->value, t->pos.row, t->pos.col);
-    }
 }
 
 void draw_text_center(const char *text, Vector2 anchor)
@@ -91,10 +86,10 @@ void draw_text_center(const char *text, Vector2 anchor)
     DrawText(text, x, y, font_size, WHITE);
 }
 
-void draw_tile(Tile t, int tile_width)
+void draw_tile(Tile t, Position pos, int tile_width)
 {
-    size_t x = t.pos.col*tile_width;
-    size_t y = t.pos.row*tile_width;
+    size_t x = pos.col*tile_width;
+    size_t y = pos.row*tile_width;
     // printf("Drawing row=%zu, col=%zu, x=%zu, y=%zu, tile_width=%d\n", t.pos.row, t.pos.col, x, y, tile_width);
  
     DrawRectangle(x, y, tile_width, tile_width, t.color);
@@ -103,8 +98,8 @@ void draw_tile(Tile t, int tile_width)
     snprintf(text, sizeof(text), "%zu", t.value);
 
     draw_text_center(text, (Vector2) {
-        .x = x + tile_width + (tile_width * t.pos.col),
-        .y = y + tile_width + (tile_width * t.pos.row),
+        .x = x + tile_width + (tile_width * pos.col),
+        .y = y + tile_width + (tile_width * pos.row),
     });
 }
 
@@ -114,8 +109,18 @@ void draw_tiles(int w, int h)
     // TODO: Make the grid perfect square by removing some padding to `w` if needed
     int tile_width = w / GRID_SIZE;
 
-    da_foreach(Tile, t, &tiles) {
-        draw_tile(*t, tile_width);
+    for (size_t i = 0; i < ARRAY_LEN(tiles); ++i) {
+        Tile t = tiles[i];
+
+        // TODO: I don't think this is a good idea for checking if tile is there or not
+        if (t.id != 0) {
+            Position pos = (Position) {
+                .row = row_from_index(i),
+                .col = col_from_index(i),
+
+            };
+            draw_tile(t, pos, tile_width);
+        }
     }
 }
 
@@ -127,15 +132,12 @@ int main(void)
     InitWindow(w, h, "2048");
 
     for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
-        // TODO: Tiles can be placed on the same position
-        Position pos = (Position) {
-            .row = GetRandomValue(0, GRID_SIZE - 1),
-            .col = GetRandomValue(0, GRID_SIZE - 1),
-        };
-        da_append(&tiles, create_tile(pos));
-    }
+        // TODO: Random tiles can override themselves.
+        // This means we might not respect the INITIAL_TILE_COUNT
+        size_t random_index = GetRandomValue(0, TTC);
 
-    log_tile_info();
+        tiles[random_index] = create_tile();
+    }
 
     // SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(60);
