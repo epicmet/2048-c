@@ -5,12 +5,12 @@
 #define NOB_IMPLEMENTATION
 #include "nob.h"
 
-#define INITIAL_WIDTH  300
-#define INITIAL_HEIGHT 300
+#define INITIAL_WIDTH  500
+#define INITIAL_HEIGHT 500
 #define INITIAL_TILE_VALUE 2
 #define INITIAL_TILE_COUNT 2
 
-#define GRID_SIZE 3
+#define GRID_SIZE 5
 // Total tiles count
 #define TTC GRID_SIZE*GRID_SIZE
 
@@ -18,6 +18,12 @@ typedef struct {
     size_t row;
     size_t col;
 } Position;
+
+// BUGS:
+// spamming in one direction shouldn't work
+// overriding tiles when creating them
+// the order of merging should be reversed Example:
+//     2, 2, 2 with action RIGHT should be: 4, 2, 0 but it is: 2, 4, 0
 
 Position step_position(Position pos, int n)
 {
@@ -58,6 +64,37 @@ int row_from_index(int index)
 int col_from_index(int index)
 {
     return (index % GRID_SIZE);
+}
+
+Position pos_from_index(int index)
+{
+    return (Position) {
+        .row = row_from_index(index),
+        .col = col_from_index(index),
+    };
+}
+
+int index_from_pos(Position pos) {
+    return (pos.row * GRID_SIZE) + pos.col;
+
+    // int index = 0;
+    //
+    // size_t row = pos.row;
+    // size_t col = pos.col;
+    //
+    // // r * GRID_SIZE + col
+    // // 1
+    //
+    // while(row > 0 && col > 0) {
+    //     if (--col < 0) {
+    //         col = GRID_SIZE;
+    //         row--;
+    //     }
+    //
+    //     index++;
+    // }
+    //
+    // return index;
 }
 
 Tile create_tile()
@@ -114,13 +151,103 @@ void draw_tiles(int w, int h)
 
         // TODO: I don't think this is a good idea for checking if tile is there or not
         if (t.id != 0) {
-            Position pos = (Position) {
-                .row = row_from_index(i),
-                .col = col_from_index(i),
-
-            };
+            Position pos = pos_from_index(i);
             draw_tile(t, pos, tile_width);
         }
+    }
+}
+
+void move_or_merge_tiles(int index, int neighbor_index)
+{
+    Tile *current = &tiles[index];
+    if (current->id == 0) return;
+
+    Tile neighbor = tiles[neighbor_index];
+
+    if (neighbor.id == 0) {
+        // Move tiles
+        tiles[neighbor_index] = *current;
+        current->id = 0;
+    } else if (neighbor.value == current->value) {
+        // Merge tiles
+        current->value = current->value * 2;
+        tiles[neighbor_index] = *current;
+        current->id = 0;
+    }
+}
+
+void add_random_tiles(size_t n)
+{
+    for (int i = 0; i < n; ++i) {
+        // TODO: Random tiles can override themselves.
+        // This means we might not respect the value of n
+        size_t random_index = GetRandomValue(0, TTC);
+
+        tiles[random_index] = create_tile();
+    }
+}
+
+// TODO: Rename this
+void do_action()
+{
+    if (IsKeyPressed(KEY_DOWN)) {
+        for (int row = 0; row < GRID_SIZE - 1; ++row) {
+            for (int col = 0; col < GRID_SIZE; ++col) {
+                int index = index_from_pos((Position) {
+                    .row = row,
+                    .col = col,
+                });
+                int neighbor_index = index + GRID_SIZE;
+
+                move_or_merge_tiles(index, neighbor_index);
+            }
+        }
+        add_random_tiles(1);
+    }
+
+    if (IsKeyPressed(KEY_UP)) {
+        for (int row = GRID_SIZE - 1; row > 0; --row) {
+            for (int col = 0; col < GRID_SIZE; ++col) {
+                int index = index_from_pos((Position) {
+                    .row = row,
+                    .col = col,
+                });
+                int neighbor_index = index - GRID_SIZE;
+
+                move_or_merge_tiles(index, neighbor_index);
+            }
+        }
+        add_random_tiles(1);
+    }
+
+    if (IsKeyPressed(KEY_RIGHT)) {
+        for (int col = 0; col < GRID_SIZE - 1; ++col) {
+            for (int row = 0; row < GRID_SIZE; ++row) {
+                int index = index_from_pos((Position) {
+                    .row = row,
+                    .col = col,
+                });                
+                int neighbor_index = index + 1;
+
+                move_or_merge_tiles(index, neighbor_index);
+            }
+        }
+        add_random_tiles(1);
+    }
+
+    if (IsKeyPressed(KEY_LEFT)) {
+        for (int col = GRID_SIZE - 1; col > 0; --col) {
+            for (int row = 0; row < GRID_SIZE; ++row) {
+                int index = index_from_pos((Position) {
+                    .row = row,
+                    .col = col,
+                });                
+                int neighbor_index = index - 1;
+
+                move_or_merge_tiles(index, neighbor_index);
+            }
+        }
+        add_random_tiles(1);
     }
 }
 
@@ -130,14 +257,7 @@ int main(void)
     int h = INITIAL_HEIGHT;
 
     InitWindow(w, h, "2048");
-
-    for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
-        // TODO: Random tiles can override themselves.
-        // This means we might not respect the INITIAL_TILE_COUNT
-        size_t random_index = GetRandomValue(0, TTC);
-
-        tiles[random_index] = create_tile();
-    }
+    add_random_tiles(INITIAL_TILE_COUNT);
 
     // SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(60);
@@ -148,6 +268,9 @@ int main(void)
         BeginDrawing();
         ClearBackground(DARKGRAY);
         draw_tiles(w, h);
+
+        do_action();
+
         EndDrawing();
     }
     CloseWindow();
