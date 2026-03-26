@@ -5,12 +5,12 @@
 #define NOB_IMPLEMENTATION
 #include "nob.h"
 
-#define INITIAL_WIDTH  500
-#define INITIAL_HEIGHT 500
+#define INITIAL_WIDTH  300
+#define INITIAL_HEIGHT 300
 #define INITIAL_TILE_VALUE 2
 #define INITIAL_TILE_COUNT 2
 
-#define GRID_SIZE 5
+#define GRID_SIZE 3
 // Total tiles count
 #define TTC GRID_SIZE*GRID_SIZE
 
@@ -21,7 +21,6 @@ typedef struct {
 
 // BUGS:
 // spamming in one direction shouldn't work
-// overriding tiles when creating them
 // the order of merging should be reversed Example:
 //     2, 2, 2 with action RIGHT should be: 4, 2, 0 but it is: 2, 4, 0
 
@@ -176,15 +175,24 @@ void move_or_merge_tiles(int index, int neighbor_index)
     }
 }
 
-void add_random_tiles(size_t n)
+void add_random_tile()
 {
-    for (int i = 0; i < n; ++i) {
-        // TODO: Random tiles can override themselves.
-        // This means we might not respect the value of n
-        size_t random_index = GetRandomValue(0, TTC);
+    typedef struct {
+        int *items;
+        size_t count;
+        size_t capacity;
+    } ET;
 
-        tiles[random_index] = create_tile();
+    ET empty_tiles = {0};
+
+    for (int i = 0; i < TTC; ++i) {
+        bool is_empty = tiles[i].id == 0;
+        if (is_empty) da_append(&empty_tiles, i);
     }
+
+    size_t random_index = empty_tiles.items[GetRandomValue(0, empty_tiles.count - 1)];
+
+    tiles[random_index] = create_tile();
 }
 
 // TODO: Rename this
@@ -202,7 +210,7 @@ void do_action()
                 move_or_merge_tiles(index, neighbor_index);
             }
         }
-        add_random_tiles(1);
+        add_random_tile();
     }
 
     if (IsKeyPressed(KEY_UP)) {
@@ -217,7 +225,7 @@ void do_action()
                 move_or_merge_tiles(index, neighbor_index);
             }
         }
-        add_random_tiles(1);
+        add_random_tile();
     }
 
     if (IsKeyPressed(KEY_RIGHT)) {
@@ -232,7 +240,7 @@ void do_action()
                 move_or_merge_tiles(index, neighbor_index);
             }
         }
-        add_random_tiles(1);
+        add_random_tile();
     }
 
     if (IsKeyPressed(KEY_LEFT)) {
@@ -247,7 +255,7 @@ void do_action()
                 move_or_merge_tiles(index, neighbor_index);
             }
         }
-        add_random_tiles(1);
+        add_random_tile();
     }
 }
 
@@ -257,7 +265,10 @@ int main(void)
     int h = INITIAL_HEIGHT;
 
     InitWindow(w, h, "2048");
-    add_random_tiles(INITIAL_TILE_COUNT);
+
+    for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
+        add_random_tile();
+    }
 
     // SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(60);
