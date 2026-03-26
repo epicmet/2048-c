@@ -5,12 +5,14 @@
 #define NOB_IMPLEMENTATION
 #include "nob.h"
 
-#define INITIAL_WIDTH  300
-#define INITIAL_HEIGHT 300
+#define MAX_VALUE 2048
+
 #define INITIAL_TILE_VALUE 2
 #define INITIAL_TILE_COUNT 2
 
-#define GRID_SIZE 3
+#define GRID_SIZE 4
+#define INITIAL_WIDTH  400
+#define INITIAL_HEIGHT 400
 // Total tiles count
 #define TTC GRID_SIZE*GRID_SIZE
 
@@ -78,6 +80,11 @@ int index_from_pos(Position pos) {
     return (pos.row * GRID_SIZE) + pos.col;
 }
 
+void update_tile_color(Tile *t) {
+    float factor = log2(t->value) / log2(MAX_VALUE);
+    t->color = Fade(RED, factor);
+}
+
 Tile create_tile()
 {
     static size_t id_counter = 0;
@@ -86,8 +93,7 @@ Tile create_tile()
 
     t.id = ++id_counter;
     t.value = INITIAL_TILE_VALUE;
-    // TODO: Color based on value
-    t.color = BLACK;
+    update_tile_color(&t);
 
     return t;
 }
@@ -190,6 +196,7 @@ void move_or_merge_tiles(int row, int col, Direction direction)
     } else if (neighbor.value == current->value) {
         // Merge tiles
         current->value = current->value * 2;
+        update_tile_color(current);
         tiles[neighbor_index] = *current;
         current->id = 0;
     }
