@@ -24,6 +24,7 @@ typedef struct {
 // the order of merging should be reversed Example:
 //     2, 2, 2 with action RIGHT should be: 4, 2, 0 but it is: 2, 4, 0
 
+// TODO: Unused func
 Position step_position(Position pos, int n)
 {
     if (n <= 0) return pos;
@@ -75,25 +76,6 @@ Position pos_from_index(int index)
 
 int index_from_pos(Position pos) {
     return (pos.row * GRID_SIZE) + pos.col;
-
-    // int index = 0;
-    //
-    // size_t row = pos.row;
-    // size_t col = pos.col;
-    //
-    // // r * GRID_SIZE + col
-    // // 1
-    //
-    // while(row > 0 && col > 0) {
-    //     if (--col < 0) {
-    //         col = GRID_SIZE;
-    //         row--;
-    //     }
-    //
-    //     index++;
-    // }
-    //
-    // return index;
 }
 
 Tile create_tile()
@@ -104,6 +86,7 @@ Tile create_tile()
 
     t.id = ++id_counter;
     t.value = INITIAL_TILE_VALUE;
+    // TODO: Color based on value
     t.color = BLACK;
 
     return t;
@@ -156,8 +139,45 @@ void draw_tiles(int w, int h)
     }
 }
 
-void move_or_merge_tiles(int index, int neighbor_index)
+typedef enum {
+    DIR_NULL,
+    DIR_UP,
+    DIR_DOWN,
+    DIR_RIGHT,
+    DIR_LEFT,
+} Direction;
+
+int neighbor_index_of(int i, Direction dir)
 {
+    int neighbor_index;
+    switch (dir) {
+        case DIR_UP:
+            neighbor_index = i - GRID_SIZE;
+            break;
+        case DIR_DOWN:
+            neighbor_index = i + GRID_SIZE;
+            break;
+        case DIR_RIGHT:
+            neighbor_index = i + 1;
+            break;
+        case DIR_LEFT:
+            neighbor_index = i - 1;
+            break;
+        case DIR_NULL:
+            UNREACHABLE("direction is null");
+    }
+    return neighbor_index;
+}
+
+void move_or_merge_tiles(int row, int col, Direction direction)
+{
+    int index = index_from_pos((Position) {
+        .row = row,
+        .col = col,
+    });
+
+    int neighbor_index = neighbor_index_of(index, direction);
+
     Tile *current = &tiles[index];
     if (current->id == 0) return;
 
@@ -195,68 +215,64 @@ void add_random_tile()
     tiles[random_index] = create_tile();
 }
 
-// TODO: Rename this
-void do_action()
+Direction get_direction_from_keyboard()
 {
-    if (IsKeyPressed(KEY_DOWN)) {
+    KeyboardKey k = GetKeyPressed();
+    if (k == 0) return DIR_NULL;
+
+    switch(k) {
+        case KEY_UP:
+        case KEY_W:
+            return DIR_UP;
+        case KEY_DOWN:
+        case KEY_S:
+            return DIR_DOWN;
+        case KEY_RIGHT:
+        case KEY_D:
+            return DIR_RIGHT;
+        case KEY_LEFT:
+        case KEY_A:
+            return DIR_LEFT;
+        default:
+            return DIR_NULL;
+    }
+}
+
+void move_tiles(Direction dir)
+{
+    if (dir == DIR_DOWN) {
         for (int row = 0; row < GRID_SIZE - 1; ++row) {
             for (int col = 0; col < GRID_SIZE; ++col) {
-                int index = index_from_pos((Position) {
-                    .row = row,
-                    .col = col,
-                });
-                int neighbor_index = index + GRID_SIZE;
-
-                move_or_merge_tiles(index, neighbor_index);
+                move_or_merge_tiles(row, col, dir);
             }
         }
-        add_random_tile();
     }
 
-    if (IsKeyPressed(KEY_UP)) {
+    if (dir == DIR_UP) {
         for (int row = GRID_SIZE - 1; row > 0; --row) {
             for (int col = 0; col < GRID_SIZE; ++col) {
-                int index = index_from_pos((Position) {
-                    .row = row,
-                    .col = col,
-                });
-                int neighbor_index = index - GRID_SIZE;
-
-                move_or_merge_tiles(index, neighbor_index);
+                move_or_merge_tiles(row, col, dir);
             }
         }
-        add_random_tile();
     }
 
-    if (IsKeyPressed(KEY_RIGHT)) {
+    if (dir == DIR_RIGHT) {
         for (int col = 0; col < GRID_SIZE - 1; ++col) {
             for (int row = 0; row < GRID_SIZE; ++row) {
-                int index = index_from_pos((Position) {
-                    .row = row,
-                    .col = col,
-                });                
-                int neighbor_index = index + 1;
-
-                move_or_merge_tiles(index, neighbor_index);
+                move_or_merge_tiles(row, col, dir);
             }
         }
-        add_random_tile();
     }
 
-    if (IsKeyPressed(KEY_LEFT)) {
+    if (dir == DIR_LEFT) {
         for (int col = GRID_SIZE - 1; col > 0; --col) {
             for (int row = 0; row < GRID_SIZE; ++row) {
-                int index = index_from_pos((Position) {
-                    .row = row,
-                    .col = col,
-                });                
-                int neighbor_index = index - 1;
-
-                move_or_merge_tiles(index, neighbor_index);
+                move_or_merge_tiles(row, col, dir);
             }
         }
-        add_random_tile();
     }
+
+    add_random_tile();
 }
 
 int main(void)
@@ -280,7 +296,8 @@ int main(void)
         ClearBackground(DARKGRAY);
         draw_tiles(w, h);
 
-        do_action();
+        Direction dir = get_direction_from_keyboard();
+        if (dir != DIR_NULL) move_tiles(dir);
 
         EndDrawing();
     }
