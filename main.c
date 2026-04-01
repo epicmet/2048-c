@@ -14,35 +14,11 @@
 #define INITIAL_HEIGHT 400
 
 typedef enum {
-    DIR_NULL,
     DIR_UP,
     DIR_DOWN,
     DIR_RIGHT,
     DIR_LEFT,
 } Direction;
-
-Direction get_direction_from_keyboard()
-{
-    KeyboardKey k = GetKeyPressed();
-    if (k == 0) return DIR_NULL;
-
-    switch(k) {
-        case KEY_UP:
-        case KEY_W:
-            return DIR_UP;
-        case KEY_DOWN:
-        case KEY_S:
-            return DIR_DOWN;
-        case KEY_RIGHT:
-        case KEY_D:
-            return DIR_RIGHT;
-        case KEY_LEFT:
-        case KEY_A:
-            return DIR_LEFT;
-        default:
-            return DIR_NULL;
-    }
-}
 
 // TODO: We can just store the value!
 typedef struct {
@@ -95,6 +71,38 @@ Tile create_tile()
     return t;
 }
 
+void add_random_tile()
+{
+    typedef struct {
+        Vector2 *items;
+        size_t count;
+        size_t capacity;
+    } ET; // Empty tiles
+
+    ET empty_tiles = {0};
+
+    for (size_t row = 0; row < GRID_SIZE; ++row) {
+        for (size_t col = 0; col < GRID_SIZE; ++col) {
+            bool is_empty = tiles[row][col].id == 0;
+            if (is_empty) da_append(&empty_tiles, ((Vector2) { .x = row, .y = col }));
+        }
+    }
+
+    int random_idx = GetRandomValue(0, empty_tiles.count - 1);
+    Vector2 random_vec = empty_tiles.items[random_idx];
+
+    tiles[(int)random_vec.x][(int)random_vec.y] = create_tile();
+}
+
+void reset_tiles()
+{
+    memset(tiles, 0, sizeof(Tile) * GRID_SIZE * GRID_SIZE);
+
+    for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
+        add_random_tile();
+    }
+}
+
 void draw_text_center(const char *text, Vector2 anchor)
 {
     float font_size = 32;
@@ -141,29 +149,13 @@ void draw_tiles(int w, int h)
     }
 }
 
-void add_random_tile()
-{
-    typedef struct {
-        Vector2 *items;
-        size_t count;
-        size_t capacity;
-    } ET; // Empty tiles
-
-    ET empty_tiles = {0};
-
-    for (size_t row = 0; row < GRID_SIZE; ++row) {
-        for (size_t col = 0; col < GRID_SIZE; ++col) {
-            bool is_empty = tiles[row][col].id == 0;
-            if (is_empty) da_append(&empty_tiles, ((Vector2) { .x = row, .y = col }));
-        }
-    }
-
-    int random_idx = GetRandomValue(0, empty_tiles.count - 1);
-    Vector2 random_vec = empty_tiles.items[random_idx];
-
-    tiles[(int)random_vec.x][(int)random_vec.y] = create_tile();
-}
-
+// BUG:
+// Scenario:
+// 2, 2, 2, 2
+// Expected:
+// 0, 0, 4, 4
+// Actual:
+// 0, 4, 0, 4
 bool move_tiles_up()
 {
     bool moved_any = false;
@@ -227,6 +219,31 @@ bool move_tiles(Direction dir)
     return moved_any;
 }
 
+bool handle_keyboard_input()
+{
+    KeyboardKey k = GetKeyPressed();
+
+    switch(k) {
+        case KEY_UP:
+        case KEY_W:
+            return move_tiles(DIR_UP);
+        case KEY_DOWN:
+        case KEY_S:
+            return move_tiles(DIR_DOWN);
+        case KEY_RIGHT:
+        case KEY_D:
+            return move_tiles(DIR_RIGHT);
+        case KEY_LEFT:
+        case KEY_A:
+            return move_tiles(DIR_LEFT);
+        case KEY_R:
+            reset_tiles();
+            return false;
+        default:
+            return false;
+    }
+}
+
 int main(void)
 {
     int w = INITIAL_WIDTH;
@@ -234,9 +251,7 @@ int main(void)
 
     InitWindow(w, h, "2048");
 
-    for (int i = 0; i < INITIAL_TILE_COUNT; ++i) {
-        add_random_tile();
-    }
+    reset_tiles();
 
     // SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     SetTargetFPS(60);
@@ -248,12 +263,9 @@ int main(void)
         ClearBackground(DARKGRAY);
         draw_tiles(w, h);
 
-        Direction dir = get_direction_from_keyboard();
-        if (dir != DIR_NULL) {
-            bool moved_any = move_tiles(dir);
-            if (moved_any) {
-                add_random_tile();
-            }
+        bool moved_any = handle_keyboard_input();
+        if (moved_any) {
+            add_random_tile();
         }
 
         EndDrawing();
