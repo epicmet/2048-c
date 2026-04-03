@@ -244,6 +244,67 @@ bool handle_keyboard_input()
     }
 }
 
+int count_empty_tiles()
+{
+    int count = 0;
+    for (size_t row = 0; row < GRID_SIZE; ++row) {
+        for (size_t col = 0; col < GRID_SIZE; ++col) {
+            bool is_empty = tiles[row][col].id == 0;
+            if (is_empty) count++;
+        }
+    }
+    return count;
+}
+
+bool has_pair_up()
+{
+    for (int row = GRID_SIZE - 1; row > 0; --row) {
+        for (int col = 0; col < GRID_SIZE; ++col) {
+            if (tiles[row][col].value == tiles[row - 1][col].value) return true;
+        }
+    }
+    return false;
+}
+
+bool is_game_over()
+{
+	bool ended = true;
+
+	if (count_empty_tiles() > 0) {
+		return false;
+    }
+
+	if (has_pair_up()) {
+		return false;
+    }
+
+    rotate_tiles();
+	if (has_pair_up()) {
+		ended = false;
+    }
+    rotate_tiles();
+    rotate_tiles();
+    rotate_tiles();
+
+	return ended;
+}
+
+void draw_game_over(int w, int h)
+{
+    char *text = "GAME OVER!";
+
+    DrawRectangle(0, 0, w, h, RED);
+
+    draw_text_center(text, (Vector2) {
+        .x = w,
+        .y = h,
+    });
+
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        reset_tiles();
+    }
+}
+
 int main(void)
 {
     int w = INITIAL_WIDTH;
@@ -263,9 +324,13 @@ int main(void)
         ClearBackground(DARKGRAY);
         draw_tiles(w, h);
 
-        bool moved_any = handle_keyboard_input();
-        if (moved_any) {
-            add_random_tile();
+        if (is_game_over()) {
+            draw_game_over(w, h);
+        } else {
+            bool moved_any = handle_keyboard_input();
+            if (moved_any) {
+                add_random_tile();
+            }
         }
 
         EndDrawing();
