@@ -10,8 +10,8 @@
 #define MAX_VALUE 2048
 
 #define GRID_SIZE 4
-#define INITIAL_WIDTH  400
-#define INITIAL_HEIGHT 400
+#define INITIAL_WIDTH  GRID_SIZE*100
+#define INITIAL_HEIGHT GRID_SIZE*100
 
 typedef enum {
     DIR_UP,
@@ -20,7 +20,6 @@ typedef enum {
     DIR_LEFT,
 } Direction;
 
-// TODO: We can just store the value!
 typedef struct {
     size_t id;
     size_t value;
@@ -135,7 +134,6 @@ void draw_tile(Tile t, int row, int col, int tile_width)
 void draw_tiles(int w, int h)
 {
     UNUSED(h);
-    // TODO: Make the grid perfect square by removing some padding to `w` if needed
     int tile_width = w / GRID_SIZE;
 
     for (size_t row = 0; row < GRID_SIZE; ++row) {
@@ -149,7 +147,7 @@ void draw_tiles(int w, int h)
     }
 }
 
-// BUG:
+// TODO: BUG:
 // Scenario:
 // 2, 2, 2, 2
 // Expected:
