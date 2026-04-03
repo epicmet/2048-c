@@ -161,20 +161,20 @@ bool move_tiles_up()
     bool moved_any = false;
 
     for (int row = GRID_SIZE - 1; row > 0; --row) {
-        for (int i = 0; i < GRID_SIZE; ++i) {
-            Tile *curr = &tiles[row][i];
+        for (int col = 0; col < GRID_SIZE; ++col) {
+            Tile *curr = &tiles[row][col];
             if (curr->id == 0) continue;
 
-            Tile neighbor = tiles[row - 1][i];
+            Tile neighbor = tiles[row - 1][col];
 
             if (neighbor.id == 0) {
-                tiles[row - 1][i] = *curr;
+                tiles[row - 1][col] = *curr;
                 curr->id = 0;
                 moved_any = true;
             } else if (neighbor.value == curr->value) {
                 curr->value = curr->value * 2;
                 update_tile_color(curr);
-                tiles[row - 1][i] = *curr;
+                tiles[row - 1][col] = *curr;
                 curr->id = 0;
                 moved_any = true;
             }
